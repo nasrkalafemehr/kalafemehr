@@ -381,21 +381,36 @@ async function adminSettings(box) {
     <div class="lbl">ارسال</div>
     <div class="row2"><div class="field"><label>هزینه ارسال (تومان)</label><input class="in ltr" id="s_shippingFee" inputmode="numeric" value="${s.shippingFee || ""}"></div><div class="field"><label>ارسال رایگان از مبلغ</label><input class="in ltr" id="s_freeShippingOver" inputmode="numeric" value="${s.freeShippingOver || ""}" placeholder="خالی = ندارد"></div></div>
     <div class="field"><label>اطلاعیه بالای فروشگاه <small>(اختیاری)</small></label><input class="in" id="s_notice" value="${esc(s.notice)}" placeholder="مثلاً زمان آماده‌سازی سفارش‌ها ۳ تا ۵ روز است"></div>
+    <div class="lbl">درباره ما و راه‌های ارتباط</div>
+    <div class="field"><label>متن درباره ما</label><textarea class="in" id="s_about" style="min-height:120px">${esc(s.about || "")}</textarea></div>
+    <div class="row2"><div class="field"><label>شماره تماس</label><input class="in ltr" id="s_contactPhone" inputmode="tel" value="${esc(s.contactPhone || "")}" placeholder="09xxxxxxxxx"></div><div class="field"><label>آیدی تلگرام</label><input class="in ltr" id="s_telegramId" value="${esc(s.telegramId || "")}" placeholder="@username"></div></div>
     <button class="btn rose" id="saveS">ذخیره تنظیمات</button>
     <div class="lbl" style="margin-top:22px">تغییر رمز پنل</div>
     <div class="field"><input class="in ltr" type="password" id="npw" placeholder="رمز جدید" autocomplete="new-password"></div>
     <button class="btn ghost" id="savePw">تغییر رمز</button>
     <button class="btn ghost" id="logout" style="margin-top:10px">خروج از پنل</button>`;
   $("#saveS").onclick = async (e) => {
-    const body = {}; for (const k of ["cardNumber", "cardHolder", "bankName", "notice"]) body[k] = $("#s_" + k).value.trim();
+    const body = {}; for (const k of ["cardNumber", "cardHolder", "bankName", "notice", "about", "contactPhone", "telegramId"]) body[k] = $("#s_" + k).value.trim();
     for (const k of ["shippingFee", "freeShippingOver"]) body[k] = parseInt(toEn($("#s_" + k).value).replace(/\D/g, "")) || 0;
     if (body.cardNumber && toEn(body.cardNumber).replace(/\D/g, "").length !== 16) return toast("شماره کارت باید ۱۶ رقم باشد");
     e.target.disabled = true;
-    try { const r = await api("/api/admin/settings", { method: "PUT", body, admin: true }); $("#s_cardNumber").value = r.settings.cardNumber; S.config = await api("/api/config"); toast("ذخیره شد ✓"); } catch (er) { toast(er.message); }
+    try { const r = await api("/api/admin/settings", { method: "PUT", body, admin: true }); $("#s_cardNumber").value = r.settings.cardNumber; S.config = await api("/api/config"); renderAbout(); toast("ذخیره شد ✓"); } catch (er) { toast(er.message); }
     e.target.disabled = false;
   };
   $("#savePw").onclick = async () => { const pw = $("#npw").value; if (pw.length < 6) return toast("حداقل ۶ کاراکتر"); try { await api("/api/admin/password", { method: "POST", body: { password: pw }, admin: true }); $("#npw").value = ""; toast("رمز تغییر کرد ✓"); } catch (e) { toast(e.message); } };
   $("#logout").onclick = async () => { try { await api("/api/admin/logout", { method: "POST", admin: true }); } catch (e) {} S.adminToken = ""; sessionStorage.removeItem("km_admin"); closeSheet(); toast("خارج شدید"); };
+}
+
+/* ---------- about ---------- */
+function renderAbout() {
+  const c = S.config || {}, el = $("#about");
+  const tgId = (c.telegramId || "").replace(/^@/, "");
+  el.innerHTML = `<h2>درباره ما <small>About us</small></h2>
+    <p>${c.about ? esc(c.about) : "کلاف مهر؛ بافتنی‌های دست‌بافت برای نوزاد، کودک و بانوان. هر گره را با حوصله و مهر می‌بافیم."}</p>
+    <div class="contact">${c.contactPhone ? `<a class="cbtn" href="tel:${esc(toEn(c.contactPhone).replace(/[^\d+]/g, ""))}" aria-label="تماس"><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg><span>تماس<small class="ltr">${esc(c.contactPhone)}</small></span></a>` : ""}
+      ${tgId ? `<a class="cbtn tg" href="https://t.me/${esc(tgId)}" data-tg="${esc(tgId)}" aria-label="Telegram"><svg viewBox="0 0 24 24"><path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.2-8.3c.4-.4-.1-.6-.6-.2L6.2 13 1.3 11.5c-1-.3-1.1-1 .2-1.5L20.6 2.6c.9-.3 1.6.2 1.3 1.7z"/></svg><span>تلگرام<small class="ltr">@${esc(tgId)}</small></span></a>` : ""}</div>`;
+  const t = el.querySelector("[data-tg]");
+  if (t && TG?.openTelegramLink) t.onclick = (e) => { e.preventDefault(); TG.openTelegramLink("https://t.me/" + t.dataset.tg); };
 }
 
 /* ---------- boot ---------- */
@@ -411,6 +426,6 @@ async function adminSettings(box) {
   addEventListener("scroll", () => $(".top").classList.toggle("scrolled", scrollY > 8), { passive: true });
   await loadProducts();
   S.cart = S.cart.filter((c) => prod(c.id)); saveCart();
-  renderHome();
+  renderHome(); renderAbout();
   if (location.hash === "#admin") openAdmin();
 })();

@@ -71,7 +71,7 @@ async function getProducts(env) {
   return p;
 }
 async function getSettings(env) {
-  return getJSON(env, "settings", { cardNumber: "", cardHolder: "", bankName: "", shippingFee: 0, freeShippingOver: 0, notice: "" });
+  return getJSON(env, "settings", { cardNumber: "", cardHolder: "", bankName: "", shippingFee: 0, freeShippingOver: 0, notice: "", about: "", contactPhone: "", telegramId: "" });
 }
 
 async function adminAuth(req, env) {
@@ -197,7 +197,7 @@ export default {
 
       if (path === "/api/config" && req.method === "GET") {
         const s = await getSettings(env);
-        return json({ ok: true, shippingFee: s.shippingFee || 0, freeShippingOver: s.freeShippingOver || 0, notice: s.notice || "", cardReady: !!s.cardNumber });
+        return json({ ok: true, shippingFee: s.shippingFee || 0, freeShippingOver: s.freeShippingOver || 0, notice: s.notice || "", about: s.about || "", contactPhone: s.contactPhone || "", telegramId: s.telegramId || "", cardReady: !!s.cardNumber });
       }
 
       if (path === "/api/order" && req.method === "POST") {
@@ -364,7 +364,9 @@ export default {
         if (path === "/api/admin/settings" && req.method === "PUT") {
           const b = await req.json();
           const s = await getSettings(env);
-          for (const k of ["cardNumber", "cardHolder", "bankName", "notice"]) if (k in b) s[k] = String(b[k] || "").slice(0, 200);
+          for (const k of ["cardNumber", "cardHolder", "bankName", "notice", "contactPhone", "telegramId"]) if (k in b) s[k] = String(b[k] || "").slice(0, 200);
+          if ("about" in b) s.about = String(b.about || "").slice(0, 3000);
+          if (s.telegramId) s.telegramId = s.telegramId.replace(/^https?:\/\/t\.me\//, "").replace(/^@/, "").trim();
           for (const k of ["shippingFee", "freeShippingOver"]) if (k in b) s[k] = Math.max(0, parseInt(b[k]) || 0);
           if (s.cardNumber) s.cardNumber = s.cardNumber.replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[^\d]/g, "").replace(/(\d{4})(?=\d)/g, "$1-");
           await putJSON(env, "settings", s);
