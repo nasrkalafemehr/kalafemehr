@@ -124,7 +124,7 @@ function openProduct(id) {
         ${specs.length ? `<dl class="specs">${specs.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : ""}
         ${p.desc_en ? `<p class="desc ltr" style="font-size:13px;color:var(--muted)">${esc(p.desc_en)}</p>` : ""}
       </div>
-      <div class="sticky-cta"><button class="btn rose" id="addBtn" ${p.price && (vi >= 0 || !p.variants?.length) ? "" : "disabled"}>🧺 افزودن به سبد · Add to cart</button></div>`);
+      <div class="sticky-cta"><button class="btn rose" id="addBtn" ${p.price && (vi >= 0 || !p.variants?.length) ? "" : "disabled"}>${!p.price ? "قیمت هنوز ثبت نشده" : vi < 0 && p.variants?.length ? "این محصول فعلاً تمام شده" : "🧺 افزودن به سبد · Add to cart"}</button></div>`);
     const gal = $("#gal", b), gd = $("#gd", b);
     if (gal && gd) gal.onscroll = () => { const i = Math.round(Math.abs(gal.scrollLeft) / gal.clientWidth); gd.querySelectorAll("i").forEach((d, j) => d.classList.toggle("on", i === j)); };
     b.querySelectorAll("[data-v]").forEach((s) => (s.onclick = () => { const i = +s.dataset.v; if (p.variants[i].soldOut) return toast("این رنگ فعلاً تمام شده"); vi = i; haptic(); draw(); }));
